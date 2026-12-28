@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F2D4A">
+<link rel="icon" type="image/png" href="icone.png"><link rel="apple-touch-icon" href="icone-180.png"><link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website"><meta property="og:url" content="https://lacriee.app/"><meta property="og:image" content="https://lacriee.app/partage.jpg?v=83"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<title>La Criée</title>
+<meta name="description" content="La Criée : enchères à la bougie, harpons et poissons à collectionner. Une partie dure environ 5 minutes.">
+<meta property="og:title" content="La Criée"><meta property="og:description" content="Ouvre les caisses, enchéris à la bougie, harponne tes rivaux.">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="La Criée"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="jeu.css?v=83">
+</head>
+<body>
+<div id="scene" class="i-bg" aria-hidden="true"><div id="liv"><i class="cl k1 im i-cl1"></i><i class="cl k2 im i-cl2"></i><i class="cl k3 im i-cl1"></i><span class="gl k1"><i class="i-gull"></i></span><span class="gl k2"><i class="i-gull"></i></span><i class="tw" style="left:30%;top:55%;width:34px;animation-delay:-0s"></i><i class="tw" style="left:62%;top:52%;width:22px;animation-delay:-0.8s"></i><i class="tw" style="left:48%;top:60%;width:40px;animation-delay:-1.6s"></i><i class="tw" style="left:80%;top:58%;width:28px;animation-delay:-2.3s"></i><i class="tw" style="left:18%;top:63%;width:26px;animation-delay:-1.1s"></i><i class="tw" style="left:70%;top:65%;width:44px;animation-delay:-2.9s"></i><i class="tw" style="left:40%;top:67%;width:30px;animation-delay:-0.4s"></i></div></div><div id="app"></div>
+<div id="hall" aria-hidden="true"><i class="hb"></i><i class="hl"></i><i class="hd"></i><i class="dust" style="left:18%;top:30%;animation-delay:-0s"></i><i class="dust" style="left:34%;top:22%;animation-delay:-2.4s"></i><i class="dust" style="left:62%;top:28%;animation-delay:-4.1s"></i><i class="dust" style="left:78%;top:33%;animation-delay:-6.3s"></i><i class="dust" style="left:48%;top:38%;animation-delay:-7.5s"></i></div>
+<div id="fx"></div>
+<div id="modal"></div>
+<div id="turn"><b>Tourne ton téléphone</b><span>La Criée se joue à la verticale.</span></div>
+<script>
+// progression arrivée de l'ancienne adresse (256par.github.io/la-criee) : gardée seulement si elle est plus avancée que celle d'ici
+(() => { const m = /^#p=([A-Za-z0-9_-]+)$/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname + location.search);
+  try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))), L = localStorage, k = Object.keys(o).filter(x => /^lc_\w{1,20}$/.test(x) && typeof o[x] === 'string' && o[x].length < 20000 && !o[x].includes('<'));
+    const n = +o.lc_xp || 0, i = +L.getItem('lc_xp') || 0, vide = !L.getItem('lc_name') && !i;
+    if (!k.length || !(vide || (n > i && document.referrer.startsWith('https://256par.github.io')))) return;
+    Object.keys(L).filter(x => x.startsWith('lc_')).forEach(x => L.removeItem(x)); k.forEach(x => L.setItem(x, o[x])); } catch (e) {} })();
+</script>
+<script src="sons.js?v=83"></script>
+<script src="jeu.js?v=83"></script><script src="app.js?v=3"></script>
+</body>
+</html>
