@@ -234,11 +234,11 @@ function spray(r, nac) {
 }
 function showCard(k) {
   if (!G) return albumCard2(k);
-  const f = F[k]; let hm = 0; modal(`<div class="tilt">${hsCard(k, 210)}</div><p><b>${RNAME[f.r]}</b> · ${f.t}</p><p>Tu en as <b>${cnt(ME(), k)} sur ${SET}</b>. La famille vaut <b>${fmt(f.v)}</b> et te fait gagner la carte.</p><button class="b bi" data-k="close">Fermer</button>`);
+  const f = F[k]; let hm = 0; modal(`<div class="tilt">${hsCard(k, innerHeight < 620 ? 145 : 210)}</div><p><b>${RNAME[f.r]}</b> · ${f.t}</p><p>Tu en as <b>${cnt(ME(), k)} sur ${SET}</b>. La famille vaut <b>${fmt(f.v)}</b> et te fait gagner la carte.</p><button class="b bi" data-k="close">Fermer</button>`);
   const tl = document.querySelector('#modal .tilt'); if (tl) tl.onclick = () => { hm = hm % 3 + 1; mood(hm, '#modal .tilt'); play(['', 'got', 'miss', 'out'][hm], .5); vib(12); };
 }
 function albumCard2(k) { // depuis l'accueil : une carte à gagner dans la prochaine partie
-  const f = F[k], n = alb()[k] || 0; modal(`<div class="tilt">${hsCard(k, 210, '', albLv(n) === 3)}</div>${n ? stars(n) : ''}<p><b>${RNAME[f.r]}</b> · ${f.t}</p><p>${n ? `Tu l’as <b>${n} fois</b>.` : '<b>Pas encore dans ton album.</b>'} Réunis-en 3 en partie pour la gagner.</p><button class="b bi" data-k="close">Fermer</button>`);
+  const f = F[k], n = alb()[k] || 0; modal(`<div class="tilt">${hsCard(k, innerHeight < 620 ? 145 : 210, '', albLv(n) === 3)}</div>${n ? stars(n) : ''}<p><b>${RNAME[f.r]}</b> · ${f.t}</p><p>${n ? `Tu l’as <b>${n} fois</b>.` : '<b>Pas encore dans ton album.</b>'} Réunis-en 3 en partie pour la gagner.</p><button class="b bi" data-k="close">Fermer</button>`);
 }
 const enjeu = () => G && (G.defi || G.mise);
 function quitAsk() { modal(`<h2>Pause</h2><button class="b bo" data-k="close">Continuer</button><button class="b bi" data-k="sound">Sons</button><button class="b batk" data-k="${enjeu() ? 'quit2' : 'quityes'}">Quitter</button>`); }
@@ -948,7 +948,7 @@ let G = null;
 // ordre des caisses : au moins 3 belles prises (Bars, Thon) dans les 5 dernières, et pas de Thon dans les 2 premières
 function makeDeck() {
   let d;
-  for (let i = 0; i < 400; i++) { d = shuffle(FISH.flatMap(f => Array(SET).fill(f.k))); if (d.slice(0, 5).filter(k => F[k].r >= 4).length >= 3 && !d.slice(-2).some(k => F[k].r === 5)) break; }
+  for (let i = 0; i < 400; i++) { d = shuffle(FISH.flatMap(f => Array(SET).fill(f.k))); if (d.slice(0, 5).filter(k => F[k].r >= 4).length >= (FISH.length > 3 ? 3 : 2) && !d.slice(-2).some(k => F[k].r === 5)) break; }
   return d;
 }
 const depot = (r, on) => r.boss ? [100, ...Array(PORT()).fill(50)] : on && games() && ILE() > 3 ? [50] : []; // ce que l'île ajoute aux 200 de départ
@@ -956,7 +956,7 @@ function newGame(opps, run = true) {
   const DF = opps.defi; HURRY = 1; if (DF) setFish(DF.fams); else if (run) { const l = nextFams(); setFish(l); ls('lc_last', l.join(',')); ls('lc_next', ''); } else setFish(BASE);
   const deck = makeDeck();
   const mk = (r, bot) => ({ ...r, bot, bills: [...START_BILLS, ...(DF && defN() === 1 ? [100] : []), ...depot(r, bot && run && !DF)], dep: depot(r, bot && run && !DF), fish: {}, harp: r.boss ? 3 + Math.floor(PORT() / 2) : bot && run && !DF && games() && ILE() > 2 ? 3 : 2, puff: 1, kept: 0, gull: 1, ink: 0 });
-  const num = shuffle(deck.map((_, i) => i + 1)); const niv = run && !DF ? NIV() : 4; G = { niv, defi: DF, num, open: {}, players: [mk({ id: 'me', name: 'Toi', av: 'fermier' }, false), ...opps.map(o => mk(o, true))], deck, gulls: [9 + Math.floor(Math.random() * 4), ...(Math.random() < .4 ? [4 + Math.floor(Math.random() * 3)] : [])], morue: 0, endTurns: 0, active: 0, think: null, opps };
+  const num = shuffle(deck.map((_, i) => i + 1)); const niv = run && !DF ? NIV() : 4; G = { niv, defi: DF, num, open: {}, players: [mk({ id: 'me', name: 'Toi', av: 'fermier' }, false), ...opps.map(o => mk(o, true))], deck, gulls: N0() > 9 ? [9 + Math.floor(Math.random() * 4), ...(Math.random() < .4 ? [4 + Math.floor(Math.random() * 3)] : [])] : [5 + Math.floor(Math.random() * 2), ...(Math.random() < .2 ? [2] : [])], morue: 0, endTurns: 0, active: 0, think: null, opps };
   G.vrai = run && !DF && niv > 3; G.deb = run && !DF && niv === 3 ? games() + 1 : 0; G.eq = DF ? DF.eq : G.vrai ? attEq() : G.deb === 1 ? [] : ['gull', 'ink']; if (DF) G.lv = .6; for (const k of ATK) G.players[0][k] = G.eq.includes(k) ? G.vrai ? Math.min(MAXA, attN(k)) : 1 : 0; // la première partie n'entame pas la malle
   if (run && !DF && niv > 3) { const k = skNow(), l = skLv(k), me = G.players[0]; G.sk = k; G.skl = l; if (k === 'harp') me.harp += l; if (k === 'puff') me.puff += l; if (k === 'purse') for (let i = 0; i < l; i++) me.bills.push(50); }
   G.inkB = niv > 3 ? 1 : 0; G.tn = 0; if (G.deb === 1) G.players.forEach(p => { p.harp = p.bot ? 0 : 3; }); if (niv < 2) G.players.forEach(p => { p.harp = p.puff = 0; }); if (niv < 3) { G.gulls = []; for (const k of ATK) G.players[0][k] = 0; } if (DF) { G.rule = null; G.roue = null; putRule(G, DF.regle); } else if (run && niv > 3) setRule(G);
@@ -1252,7 +1252,7 @@ async function loop() {
   if (g.sk === 'flair') { await voirCaisses(g.skl, skIco('flair').replace('class="skg"', 'class="skg" style="width:92px;height:92px"')); if (G !== g) return; } else if (g.sk && !g.dites) { g.dites = 1; toast(`Skill\u00a0: ${SKI[g.sk].n}`, 'gold'); }
   while (G === g) {
     if (!G.deck.length) { await duels(); if (G !== g) return; return wipe(end); }
-    if (!G.tide && nv() > 3 && G.deck.length && G.deck.length <= 4) { await tide(); if (G !== g) return; }
+    if (!G.tide && nv() > 3 && G.deck.length && G.deck.length <= (N0() > 9 ? 4 : 3)) { await tide(); if (G !== g) return; }
     if (g.gd < 3) { await guide(); if (G !== g) return; } g.tn++;
     const p = G.players[G.active]; HURRY = p.bot ? (G.deb ? .78 : calme() ? 1.05 : .62) : .85;
     if (p.bot) { if (G.gulls.length && G.deck.length <= G.gulls[0] && G.deck.length) { G.gulls.shift(); G.lock = 1; draw(whoHTML(p, `${p.name} envoie sa mouette\u00a0!`) + '<i class="im i-gull pji" style="margin:0 auto"></i>'); await gullGame(p); if (G !== g) return; G.lock = 0; } await botTurn(p); } else await myTurn();
@@ -1557,7 +1557,8 @@ const HR = () => new Date().getHours(), BETES = [
   { n: 'Le Requin du week-end', q: 'Samedi et dimanche', lim: 1, w: 4, sp: 1.05, ok: () => [0, 6].includes(new Date().getDay()), t: 'Il ne mord pas le week-end.' },
   { n: 'Le Thon de Noël', q: 'Du 24 au 26 décembre', lim: 1, w: 7, sp: 1, ok: () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26; }, t: 'Ho ho ho… glou.' },
 ];
-// ---------- les familles : 5 par partie, une de chaque rareté ; finir avec une famille fait gagner sa carte
+const NF = 3, N0 = () => FISH.length * SET; // 3 familles par partie (Hadrien, 29/12) ; N0 = nombre de caisses au départ
+// ---------- les familles : une petite, une moyenne, une grosse ; finir avec une famille fait gagner sa carte
 BETES.forEach((b, i) => { const f = { k: 'bt' + i, n: b.n, v: 1000, r: 5, t: b.t, q: b.q, ok: b.ok, w: b.w > 1 ? 1 : .3 }; ALL.push(f); F[f.k] = f; });
 const alb = () => { if (!ls('lc_albm')) { ls('lc_albm', '1'); const o = {}; (ls('lc_bete') || '').split(',').filter(Boolean).forEach(x => { const [i, n] = x.split(':'); if (F['bt' + i]) o['bt' + i] = +n || 1; }); BASE.forEach(k => { if (ls('lc_nac_' + k)) o[k] = 4; }); ls('lc_alb', JSON.stringify(o)); } try { return JSON.parse(ls('lc_alb')) || {}; } catch (e) { return {}; } }; // reprend les créatures et les nacrées déjà gagnées
 const albLv = n => n >= 4 ? 3 : n >= 2 ? 2 : n ? 1 : 0; // 1 carte, 2 cartes, puis 4 : nacrée
@@ -1568,11 +1569,11 @@ const wpick = (l, w) => { let r = Math.random() * sum(l.map(w)); for (const x of
 function pickFams() {
   const a = alb(), last = (ls('lc_last') || '').split(','), pool = r => ALL.filter(f => f.r === r && (!f.ok || f.ok())), w = f => (f.w || 1) * (a[f.k] ? 1 : 2.4) * (last.includes(f.k) ? .3 : 1) * (VED[ILE()].includes(f.k) ? 3 : 1);
   const leg = !games() || ls('lc_leg') === '0' || Math.random() < .6; ls('lc_leg', leg ? '1' : '0'); // jamais deux parties de suite sans carte à 1 000
-  const rs = NIV() < 4 ? (games() ? [3, 4, 5] : [2, 4, 5]) : leg ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 4], out = []; for (const r of rs) out.push(wpick(pool(r).filter(f => !out.includes(f)), w));
+  const rs = NIV() < 4 ? (games() ? [3, 4, 5] : [2, 4, 5]) : leg ? [rnd([1, 2]), rnd([3, 4]), 5] : [rnd([1, 2]), 3, 4], out = []; for (const r of rs) out.push(wpick(pool(r).filter(f => !out.includes(f)), w));
   for (const i of shuffle(rs.map((_, i) => i))) { if (out.filter(f => !a[f.k]).length >= 2) break; const m = pool(rs[i]).filter(f => !a[f.k] && !out.includes(f)); if (m.length && a[out[i].k]) out[i] = wpick(m, f => f.w || 1); } // au moins deux familles qui manquent, tant qu'il en reste
   return out.map(f => f.k);
 }
-const nextFams = () => { const l = (ls('lc_next') || '').split(',').filter(k => F[k] && (!F[k].ok || F[k].ok())); if (l.length === (NIV() < 4 ? 3 : 5)) return l; const n = pickFams(); ls('lc_next', n.join(',')); return n; };
+const nextFams = () => { const l = (ls('lc_next') || '').split(',').filter(k => F[k] && (!F[k].ok || F[k].ok())); if (l.length === NF) return l; const n = pickFams(); ls('lc_next', n.join(',')); return n; };
 const setFish = keys => { unfete(); FISH.splice(0, FISH.length, ...keys.map(k => F[k])); };
 const unk = (k, w) => hsCard(k, w).replace('class="cd ', 'class="cd unk ').replace(/(class="cname"[^>]*>)[^<]*/, '$1???').replace(/style="--ns:[^"]*"/, '');
 function albumSheet() {
@@ -1774,7 +1775,7 @@ async function harpoon1(att, def, k) {
 
 async function myTurn() {
   const me = ME(), g = G;
-  if (!G.train && nv() > 3 && G.deck.length < 13) if (G.eq.length) await tip('attaques', 'Tes attaques', G.eq.map(k => `<b>${ATT[k].n}</b>\u00a0: ${ATT[k].p[0].toLowerCase() + ATT[k].p.slice(1)}`).join('<br>')); if (G !== g) return;
+  if (!G.train && nv() > 3 && G.deck.length < N0() - 2) if (G.eq.length) await tip('attaques', 'Tes attaques', G.eq.map(k => `<b>${ATT[k].n}</b>\u00a0: ${ATT[k].p[0].toLowerCase() + ATT[k].p.slice(1)}`).join('<br>')); if (G !== g) return;
   for (;;) {
     const tr = trades(me), open = G.deck.length; if (!open && !tr.length) return;
     draw(`${whoHTML(me, 'À toi\u00a0!')}
@@ -1906,7 +1907,7 @@ const LEVEL = () => Math.min(1, [.3, .45, .6, .75, .9, 1][ILE()] + Math.min(.15,
 const BP = p => { const t = G.lv ?? (G.lv = G.train ? .3 : LEVEL()), o = {}; for (const x in BOT[0]) o[x] = BOT[0][x] + (BOT[1][x] - BOT[0][x]) * t; return o; };
 function value(p, k) {
   const f = F[k], m = cnt(p, k), others = Math.max(0, ...G.players.filter(q => q !== p).map(q => cnt(q, k))); if (complete(k)) return 0;
-  const q = BP(p), t = G.lv, end = 1 - G.deck.length / 15;
+  const q = BP(p), t = G.lv, end = 1 - G.deck.length / N0();
   let v = f.v * q.base * (f.r >= 4 ? q.hi : q.low) + (m ? f.v * q.mine * m + (m > 1 ? f.v * q.fin : 0) : 0) + (others >= SET - 1 ? f.v * q.block : 0);
   if (p.bot && cnt(ME(), k) >= SET - 1) v += f.v * .1; // ils bloquent mes collections
   const st = { prudente: .9, flambeur: 1.1, maline: 1 }[p.style] || 1; return v * (1 + q.lateV * end ** q.lx) * (st + (1 - st) * t);
@@ -1917,7 +1918,7 @@ function botMax(p, k) {
     if (c === SET - 1 && (left <= 2 || F[k].r >= 3)) return t;
     if (!left && c && F[k].v >= top) return t;
     if (rival || c) return Math.max(Math.floor(t * (rival ? .65 : .5) * (.6 + .4 * F[k].r / 5) / 10) * 10, Math.min(t, Math.floor(value(p, k) / 10) * 10)); }
-  let v = Math.floor(value(p, k) * (.95 + .05 * G.lv + Math.random() * q.spread) / 10) * 10; v = Math.min(v, Math.floor(t * (1 - q.res * (G.deck.length / 15)) / 10) * 10);
+  let v = Math.floor(value(p, k) * (.95 + .05 * G.lv + Math.random() * q.spread) / 10) * 10; v = Math.min(v, Math.floor(t * (1 - q.res * (G.deck.length / N0())) / 10) * 10);
   if (v >= t) v = p.style === 'flambeur' && Math.random() < .3 * (1 - G.lv) ? t + 40 : t; return Math.max(0, v);
 }
 // un battement de cœur : le cadre gonfle, le bord de l'écran rougit
@@ -2039,7 +2040,7 @@ async function auction1(seller, k, n = 1) {
         <button class="b bi sellb col" ${can ? 'data-k="keep"' : 'disabled'}>Racheter<small>${can ? '−' + fmt(A) : `il te manque ${fmt(A - total(me))}`}</small></button></div>`);
       if (G.first) lessonSale('sell');
       { let d; do { d = await ask(); if (!G) return; } while ((d !== 'keep' && d !== 'sell') || (G.first && d !== G.pas)); keep = d === 'keep'; }
-    } else { const c = cnt(seller, k); keep = !G.first && !seller.kept && (c === SET - n || (c === SET - 2 && F[k].r >= 4)) && value(seller, k) * n * 1.2 >= A && Math.random() < .85; if (!keep && c && G.deck.length <= 3 && !openFam().some(f => f.k !== k && cnt(seller, f.k))) keep = true; if (keep) seller.kept = 1; }
+    } else { const c = cnt(seller, k); keep = !G.first && !seller.kept && (c === SET - n || (c === SET - 2 && F[k].r >= 4)) && value(seller, k) * n * 1.2 >= A && Math.random() < .85; if (!keep && c && G.deck.length <= (N0() > 9 ? 3 : 2) && !openFam().some(f => f.k !== k && cnt(seller, f.k))) keep = true; if (keep) seller.kept = 1; }
   }
   if (!G) return;
   if (W === me && !iSell) HURRY = .8;
@@ -2075,7 +2076,7 @@ async function chooseOffer(head, { allowZero }) {
 }
 const fams = p => openFam().filter(f => cnt(p, f.k)).length; // familles encore jouables d'un joueur
 // accepter des billets n'a de sens que s'il reste des caisses et une autre famille à jouer
-const maySell = (p, k) => !G.duel && G.deck.length > 3 && fams(p) > 1 && cnt(p, k) < SET - 1;
+const maySell = (p, k) => !G.duel && G.deck.length > (N0() > 9 ? 3 : 2) && fams(p) > 1 && cnt(p, k) < SET - 1;
 // en duel, un adversaire qui n'a plus qu'un gros billet le change : sinon il ne pourrait que faire tapis
 function duelBid(p, x) {
   const t = total(p); let b = nearest(p.bills, x);
@@ -2176,8 +2177,8 @@ async function botTurn(p, vole) {
   }
   // harpon : on vise les cartes qui complètent sa main ou cassent celle d'un rival
   const mine = ME(), best = Math.max(0, ...FISH.filter(f => cnt(mine, f.k)).map(f => f.r));
-  const tot = (G.deb === 2 && (G.gd < 9 || G.tn < 6)) || (G.hitN || 0) >= (G.deb ? 2 : 3), tg = targets(p).filter(t => t.to !== mine || (!tot && (G.hitMe || F[t.k].r < best)));
-  const onMe = targets(p).filter(t => t.to === mine), due = !G.train && !tot && onMe.length && ((!G.hitN && (G.deb === 2 || G.deck.length <= 6 || (G.deck.length <= 10 && onMe.some(t => F[t.k].r >= 2)))) || (G.hitN === 1 && G.deck.length <= 4 && Math.random() < .5));
+  const tot = (G.deb === 2 && (G.gd < 9 || G.tn < 6)) || (G.hitN || 0) >= (G.deb || N0() <= 9 ? 2 : 3), tg = targets(p).filter(t => t.to !== mine || (!tot && (G.hitMe || F[t.k].r < best)));
+  const onMe = targets(p).filter(t => t.to === mine), due = !G.train && !tot && onMe.length && ((!G.hitN && (G.deb === 2 || G.deck.length <= N0() * .4 || (G.deck.length <= N0() * .67 && onMe.some(t => F[t.k].r >= 2)))) || (G.hitN === 1 && G.deck.length <= (N0() > 9 ? 4 : 2) && Math.random() < .5));
   if (due && !vole) { const t = onMe.map(t => [F[t.k].v * cnt(mine, t.k) * (.6 + Math.random() * .8), t]).sort((a, b) => b[0] - a[0])[0][1]; return volePuis(p, mine, t.k); }
   const hot = tg.some(t => F[t.k].r >= 2 && (cnt(p, t.k) === SET - 1 || cnt(t.to, t.k) === SET - 1)); // une collection à finir ou à casser
   if (!vole && tg.length && Math.random() < Math.max(hot ? BP(p).harpHot : 0, BP(p).harpP)) {
