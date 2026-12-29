@@ -14,11 +14,10 @@
     if (!d0) { s('lc_j0', jr); if (!g('lc_name')) { s('lc_neuf', '1'); env('nouveau'); } else s('lc_vj', '17'); }
     else { const n = jr - d0, v = g('lc_vj') || ''; if (n === 1 && !v.includes('1')) { env('j1'); s('lc_vj', v + '1'); } else if (n >= 7 && !v.includes('7')) { env('j7'); s('lc_vj', v + '7'); } }
   };
-  visite();
+  let debut = false; addEventListener('pointerdown', e => { if (debut || !e.isTrusted) return; debut = true; visite(); if (seul && !g('lc_inst')) { s('lc_inst', '1'); env('installe'); } }, true); // compté au premier toucher : les robots, eux, ne touchent rien
   // temps avec le jeu à l'écran, par paliers ; une appli rouverte après 30 minutes = une nouvelle visite
-  setInterval(() => { if (document.hidden) return; vu += 5; const m = vu / 60; if (PAL.includes(m)) env('t' + m); }, 5000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) cache = Date.now(); else if (cache && Date.now() - cache > 18e5) visite(); });
-  if (seul && !g('lc_inst')) { s('lc_inst', '1'); env('installe'); }
+  setInterval(() => { if (document.hidden || !debut) return; vu += 5; const m = vu / 60; if (PAL.includes(m)) env('t' + m); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cache = Date.now(); else if (debut && cache && Date.now() - cache > 18e5) visite(); });
   // ce qui se passe dans le jeu
   const autour = (n, avant) => { const f = window[n]; if (typeof f === 'function') window[n] = function (...a) { try { avant(...a); } catch (e) {} return f.apply(this, a); }; };
   let passe = false; document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.cskip')) passe = true; }, true);
@@ -27,15 +26,29 @@
   // installation
   let inv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inv = e; }); addEventListener('appinstalled', () => { if (!g('lc_inst')) { s('lc_inst', '1'); env('installe'); } });
   const ua = navigator.userAgent, ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), dansAppli = /Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|Snapchat|Reddit/i.test(ua);
-  const peut = () => !seul && (inv || ios || dansAppli);
+  // la progression voyage dans l'adresse (#p=…) : de TikTok au navigateur, et de Safari à l'icône de l'iPhone, qui ne partagent pas leur mémoire
+  const prog = () => { try { const o = {}; for (const k of Object.keys(localStorage)) if (k.startsWith('lc_') && k !== 'lc_insvu' && localStorage.getItem(k)) o[k] = localStorage.getItem(k); let b = ''; new TextEncoder().encode(JSON.stringify(o)).forEach(c => b += String.fromCharCode(c)); return '#p=' + btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } };
+  const nu = () => location.pathname + location.search, porte = on => { try { history.replaceState(history.state, '', nu() + (on ? prog() : '')); } catch (e) {} };
+  if (ios && !seul) document.querySelectorAll('link[rel=manifest]').forEach(l => l.remove()); // sans lui, l'icône garde l'adresse avec la progression
+  const android = /Android/.test(ua), peut = () => !seul && (inv || ios || dansAppli || android);
+  const PART = '<svg width="20" height="24" viewBox="0 0 20 24" style="vertical-align:-5px"><path d="M10 15V3M5.500 7L10 2.500L14.500 7M6 10H2.500V22H17.500V10H14" fill="none" stroke="#1E63D6" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const etapes = l => '<div style="display:grid;gap:10px;margin:14px 0 4px;text-align:left">' + l.map((x, i) => `<div style="display:flex;align-items:center;gap:12px;font-weight:800;line-height:1.25"><em style="flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#1E63D6;color:#fff;font:400 1.1rem 'Titan One',sans-serif">${i + 1}</em><span>${x}</span></div>`).join('') + '</div>';
+  const MAIN = () => etapes(dansAppli ? ['Touche <b>•••</b> en haut', `Puis <b>Ouvrir dans ${ios ? 'Safari' : 'le navigateur'}</b>`] : ios ? [`Touche <b>Partager</b> ${PART}`, 'Puis <b>Sur l’écran d’accueil</b>'] : ['Ouvre le menu <b>⋮</b> du navigateur', 'Touche <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>']);
   const fiche = () => {
-    const txt = dansAppli ? `Touche <b>•••</b> en haut, puis <b>Ouvrir dans ${ios ? 'Safari' : 'le navigateur'}</b>.` : inv ? 'Un bouton sur ton écran, comme une vraie appli.' : 'Touche <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.';
-    modal(`<img src="icone.png" width="84" height="84" alt="" style="border-radius:20px;margin:0 auto;display:block"><h2>Garde La Criée</h2><p>${txt}</p>${inv && !dansAppli ? '<button class="b bo" id="insOui">Installer</button>' : ''}<button class="${inv && !dansAppli ? 'link' : 'b bo'}" id="insNon">${inv && !dansAppli ? 'Plus tard' : 'OK'}</button>`, false);
-    const non = document.getElementById('insNon'), oui = document.getElementById('insOui'); non.onclick = e => { e.stopPropagation(); closeModal(); };
-    if (oui) oui.onclick = async e => { e.stopPropagation(); closeModal(); const p = inv; inv = null; try { await p.prompt(); } catch (_) {} };
+    const act = dansAppli ? (ios ? 'Ouvrir Safari' : 'Ouvrir le navigateur') : inv ? 'Installer' : '';
+    if (!inv) porte(true);
+    modal(`<img src="icone.png" width="84" height="84" alt="" style="border-radius:20px;margin:0 auto;display:block"><h2>Installe La Criée</h2><p id="insTxt">${dansAppli ? `Ça se passe dans ${ios ? 'Safari' : 'ton navigateur'}. <b>Ta progression te suit.</b>` : 'En plein écran, comme une vraie appli.'}</p><div id="insPas">${act ? '' : MAIN()}</div>${act ? `<button class="b bo" id="insOui">${act}</button>` : ''}<button class="b bi" id="insNon">${act ? 'Plus tard' : 'Compris'}</button>`, false);
+    const non = document.getElementById('insNon'), oui = document.getElementById('insOui'); non.onclick = e => { e.stopPropagation(); porte(false); closeModal(); };
+    const main = () => { const t = document.getElementById('insPas'); if (t && oui.isConnected && !document.hidden) { t.innerHTML = MAIN(); oui.remove(); non.textContent = 'Compris'; } }; // le bouton n'a rien donné : on montre le chemin à la main
+    if (oui) oui.onclick = async e => { e.stopPropagation();
+      if (!dansAppli) { const p = inv; inv = null; try { await p.prompt(); closeModal(); } catch (_) { main(); } return; }
+      const u = location.host + nu() + prog(); setTimeout(main, 1300);
+      try { location.href = ios ? 'x-safari-https://' + u : `intent://${u}#Intent;scheme=https;action=android.intent.action.VIEW;end`; } catch (_) {} };
   };
-  // proposée à l'accueil après la 1re partie finie, puis une dernière fois après la 4e
-  const home0 = window.home; window.home = function (...a) { const r = home0.apply(this, a); const n = +g('lc_fins') || 0, vu = +g('lc_insvu') || 0; if (peut() && ((n >= 1 && vu < 1) || (n >= 4 && vu < 2))) { s('lc_insvu', n >= 4 ? 2 : 1); setTimeout(() => { if (document.querySelector('#app .home') && !document.getElementById('modal').firstChild) fiche(); }, 700); } return r; };
+  const libre = () => document.querySelector('#app .home') && !document.getElementById('modal').firstChild && !document.getElementById('fx').firstChild;
+  window.installer = () => { if (peut() && !(+g('lc_insvu') > 0) && libre()) { s('lc_insvu', 1); fiche(); } }; // appelée à la fin de la visite de l'accueil
+  // proposée après la visite de l'accueil (1re partie finie), puis une dernière fois après la 4e
+  const home0 = window.home; window.home = function (...a) { const r = home0.apply(this, a); const n = +g('lc_fins') || 0, vu = +g('lc_insvu') || 0; if (peut() && g('lc_acc') && ((n >= 1 && vu < 1) || (n >= 4 && vu < 2))) setTimeout(() => { if (libre()) { s('lc_insvu', n >= 4 ? 2 : 1); fiche(); } }, 900); return r; };
   const regles0 = window.rulesSheet; window.rulesSheet = function (...a) { const r = regles0.apply(this, a), b = document.querySelector('#modal .box'); if (!b) return r;
     if (peut()) { const i = document.createElement('button'); i.className = 'b bi'; i.textContent = 'Installer le jeu'; i.onclick = e => { e.stopPropagation(); fiche(); }; b.insertBefore(i, b.lastElementChild); }
     const c = document.createElement('button'), dit = () => { c.textContent = `Statistiques anonymes : ${g('lc_stat') === '0' ? 'non' : 'oui'}`; }; c.className = 'link'; c.style.fontSize = '.85rem'; dit(); c.onclick = e => { e.stopPropagation(); s('lc_stat', g('lc_stat') === '0' ? '1' : '0'); dit(); }; b.appendChild(c); return r; };

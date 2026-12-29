@@ -16,7 +16,7 @@ const F = Object.fromEntries(ALL.map(f => [f.k, f]));
 const RNAME = { 1: 'Commune', 2: 'Peu commune', 3: 'Spéciale', 4: 'Rare', 5: 'Légendaire' };
 const SET = 3; // cartes par collection
 const DENOMS = [0, 10, 50, 100, 200, 500];
-const START_BILLS = [10, 10, 10, 10, 10, 50, 100, 100];
+const START_BILLS = [10, 10, 10, 10, 10, 50, 100];
 const PSEUDOS = ['hugo_lmt', 'Camille.R', 'maxou13', 'leaa_', 'Nico', 'thomas.b', 'Sarah_94', 'jb.mrt', 'Ines', 'Kevin_L', 'mathis07', 'juju59', 'Emma.dls', 'antho_', 'Lucas33', 'clairefnt', 'Yanis', 'romaiin', 'Manon_P', 'theo.gr', 'Charlotte', 'Bast1', 'pauline_v', 'Quentin.M', 'chloe22', 'Alex', 'Mehdi_75', 'louise.c', 'Flo_31', 'Tom.A', 'marinette_', 'Seb77', 'Anaïs', 'gab_rl', 'Lola.S', 'Vince_', 'zoe.lb', 'ArthurD', 'Nadia', 'simon_ptt'];
 const STYLES = ['prudente', 'flambeur', 'maline'];
 const $ = s => document.querySelector(s);
@@ -335,7 +335,7 @@ function troEnd(place, boss) { // appelé une fois par partie
   const t = TRO(), w = place === 0 ? (+ls('lc_win') || 0) + 1 : 0; let d = [30, 10, -8, -16][place] + (w > 1 ? Math.min(15, 5 * (w - 1)) : 0); if (boss) d = Math.max(0, d); const n = Math.max(0, t + d); ls('lc_win', w); ls('lc_tro', n);
   const c = CP(), k = boss || PORT() >= PATRONS.length || ILE() < PORT() ? c : Math.min(NC, c + [2, 1, 0, 0][place]); ls('lc_cp', k); return { d: n - t, n, w, c: k - c, boss: !!boss };
 }
-const sayBoss = () => { const p = PORT(); play('horn', .8, .9); vib([40, 40, 80]); return say(`<div class="tidebig">${PATRONS[p][0]}</div><div class="bossav">${av(PATRONS[p][1], 104)}</div>${center(`Le patron de l’île. Niveau ${p + 1}\u00a0: ${300 + 100 + 50 * p} au départ et ${3 + Math.floor(p / 2)}\u00a0harpons.<br><b>Finis devant ${PATRONS[p][0] === 'Rosa' || PATRONS[p][0] === 'Luna' ? 'elle' : 'lui'}\u00a0!</b>`)}`.replace('Le patron', /Rosa|Luna/.test(PATRONS[p][0]) ? 'La patronne' : 'Le patron'), 3400); };
+const sayBoss = () => { const p = PORT(); play('horn', .8, .9); vib([40, 40, 80]); return say(`<div class="tidebig">${PATRONS[p][0]}</div><div class="bossav">${av(PATRONS[p][1], 104)}</div>${center(`Le patron de l’île. Niveau ${p + 1}\u00a0: ${200 + 100 + 50 * p} au départ et ${3 + Math.floor(p / 2)}\u00a0harpons.<br><b>Finis devant ${PATRONS[p][0] === 'Rosa' || PATRONS[p][0] === 'Luna' ? 'elle' : 'lui'}\u00a0!</b>`)}`.replace('Le patron', /Rosa|Luna/.test(PATRONS[p][0]) ? 'La patronne' : 'Le patron'), 3400); };
 // le patron est battu : on découvre le nouveau port et un accessoire
 const portGain = () => { const n = PORT() + 1; ls('lc_port', n); ls('lc_cp', 0); ls('lc_ile', n); ls('lc_iret', ''); ls('lc_next', ''); perAdd(2 * MISE[n]); ls('lc_sk', ileSk(n)); malAdd(ileAtt(n), LOT); attPut(ileAtt(n)); ls('lc_fetei', n); return n; };
 let PUP = null;
@@ -360,6 +360,7 @@ async function homeTour() {
   await pas(5, '.home .stepc[data-k="tro"]', 'Îles', 'Chaque île débloque <b>une attaque et un skill</b>. Pour ouvrir la suivante\u00a0: gagne 3\u00a0coupes, puis bats le patron.');
   if (fin) return; ls('lc_acc', '1'); if (NEUF[4]) ls('lc_nivu', '4'); // l'écran « Tout le jeu » ferait doublon
   await pas(6, '.home [data-k="defi"]', 'Défi du jour', 'Une partie par jour, <b>les mêmes caisses pour tout le monde</b>. Partage ton score\u00a0!', { btn: 'Compris' });
+  if (!fin && vide() && window.installer) window.installer();
 }
 function home() {
   HURRY = 1; lecOff(); unfete(); clearFx(); closeModal(); PICK = null; $('#fx').innerHTML = ''; ileRet();
@@ -916,11 +917,11 @@ function makeDeck() {
   for (let i = 0; i < 400; i++) { d = shuffle(FISH.flatMap(f => Array(SET).fill(f.k))); if (d.slice(0, 5).filter(k => F[k].r >= 4).length >= 3 && !d.slice(-2).some(k => F[k].r === 5)) break; }
   return d;
 }
-const depot = (r, on) => r.boss ? [100, ...Array(PORT()).fill(50)] : on && games() && ILE() > 3 ? [50] : []; // ce que l'île ajoute aux 300 de départ
+const depot = (r, on) => r.boss ? [100, ...Array(PORT()).fill(50)] : on && games() && ILE() > 3 ? [50] : []; // ce que l'île ajoute aux 200 de départ
 function newGame(opps, run = true) {
   const DF = opps.defi; HURRY = 1; if (DF) setFish(DF.fams); else if (run) { const l = nextFams(); setFish(l); ls('lc_last', l.join(',')); ls('lc_next', ''); } else setFish(BASE);
   const deck = makeDeck();
-  const mk = (r, bot) => ({ ...r, bot, bills: [...START_BILLS, ...depot(r, bot && run && !DF)], dep: depot(r, bot && run && !DF), fish: {}, harp: r.boss ? 3 + Math.floor(PORT() / 2) : bot && run && !DF && games() && ILE() > 2 ? 3 : 2, puff: 1, kept: 0, gull: 1, ink: 0 });
+  const mk = (r, bot) => ({ ...r, bot, bills: [...START_BILLS, ...(DF && defN() === 1 ? [100] : []), ...depot(r, bot && run && !DF)], dep: depot(r, bot && run && !DF), fish: {}, harp: r.boss ? 3 + Math.floor(PORT() / 2) : bot && run && !DF && games() && ILE() > 2 ? 3 : 2, puff: 1, kept: 0, gull: 1, ink: 0 });
   const num = shuffle(deck.map((_, i) => i + 1)); const niv = run && !DF ? NIV() : 4; G = { niv, defi: DF, num, open: {}, players: [mk({ id: 'me', name: 'Toi', av: 'fermier' }, false), ...opps.map(o => mk(o, true))], deck, gulls: [9 + Math.floor(Math.random() * 4), ...(Math.random() < .4 ? [4 + Math.floor(Math.random() * 3)] : [])], morue: 0, endTurns: 0, active: 0, think: null, opps };
   G.vrai = run && !DF && games() > 0; G.eq = DF ? DF.eq : G.vrai ? attEq() : ['gull', 'ink']; if (DF) G.lv = .6; for (const k of ATK) G.players[0][k] = G.eq.includes(k) ? G.vrai ? Math.min(MAXA, attN(k)) : 1 : 0; // la première partie n'entame pas la malle
   if (run && !DF && niv > 3) { const k = skNow(), l = skLv(k), me = G.players[0]; G.sk = k; G.skl = l; if (k === 'harp') me.harp += l; if (k === 'puff') me.puff += l; if (k === 'purse') for (let i = 0; i < l; i++) me.bills.push(50); }
