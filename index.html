@@ -26,6 +26,12 @@
     if (!k.length || !(vide || (n > i && document.referrer.startsWith('https://256par.github.io')))) return;
     Object.keys(L).filter(x => x.startsWith('lc_')).forEach(x => L.removeItem(x)); k.forEach(x => L.setItem(x, o[x])); } catch (e) {} })();
 </script>
+<script>
+// remise à zéro du 29/12/2026, une seule fois par téléphone ; l'ancienne progression reste en copie sous « copie_saison0 »
+(() => { try { const L = localStorage; if (L.getItem('lc_saison') === '1') return; const K = Object.keys(L).filter(k => k.startsWith('lc_')), garde = ['lc_name', 'lc_fx', 'lc_amb', 'lc_stat', 'lc_de', 'lc_j0', 'lc_vj', 'lc_neuf', 'lc_inst'];
+  if (K.some(k => /^lc_(name|xp|ng|lecon)$/.test(k)) && !L.getItem('copie_saison0')) L.setItem('copie_saison0', JSON.stringify(Object.fromEntries(K.map(k => [k, L.getItem(k)]))));
+  K.filter(k => !garde.includes(k)).forEach(k => L.removeItem(k)); L.setItem('lc_saison', '1'); } catch (e) {} })();
+</script>
 <script src="sons.js?v=85"></script>
 <script src="jeu.js?v=85"></script><script src="app.js?v=4"></script>
 </body>
