@@ -2,10 +2,16 @@
 (() => {
   const L = 'https://la-criee-stats.netlify.app/c', g = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, s = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const q = new URLSearchParams(location.search), de = (q.get('de') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
-  if (de === 'moi') s('lc_stat', '0'); // mon propre téléphone n'est pas compté
+  if (de === 'moi') { s('lc_stat', '0'); try { localStorage.removeItem('lc_id'); } catch (e) {} } // mon propre téléphone n'est pas compté
   if (de && de !== 'moi' && !g('lc_de')) s('lc_de', de);
   const seul = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, vrai = /(\.github\.io|^(www\.)?lacriee\.app)$/.test(location.hostname) && !navigator.webdriver;
-  const env = ev => { if (!vrai || g('lc_stat') === '0') return; try { navigator.sendBeacon(L, ev + '|' + (g('lc_de') || 'direct')); } catch (e) {} };
+  // numéro tiré au hasard, jamais affiché : distingue deux téléphones. Propre à ce navigateur, renouvelé après 13 mois, effacé si le joueur refuse les statistiques
+  const refus = () => g('lc_stat') === '0', numero = () => { let i = g('lc_id'); if (!/^[A-HJKMNP-Z2-9]{8}$/.test(i || '') || Date.now() - (+g('lc_idt') || 0) > 342e8) { i = Array.from(crypto.getRandomValues(new Uint8Array(8)), n => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[n % 31]).join(''); s('lc_id', i); s('lc_idt', Date.now()); } return i; };
+  const u0 = navigator.userAgent, app = /TikTok|musical_ly|Bytedance|trill/i.test(u0) ? 'tiktok' : /Instagram/i.test(u0) ? 'instagram' : /FBAN|FBAV/i.test(u0) ? 'facebook' : /Twitter/i.test(u0) ? 'twitter' : seul ? 'installe' : 'navigateur', type = (/Android/i.test(u0) ? 'android' : /iP(hone|ad|od)/.test(u0) || (/Macintosh/.test(u0) && navigator.maxTouchPoints > 1) ? 'iphone' : 'ordinateur') + '-' + app;
+  const propre = m => (m || '').replace(/[^A-Za-z0-9 ._+-]/g, '').trim().slice(0, 30); // modèle, donné par certains Android seulement
+  let modele = propre((u0.match(/Android [\d.]+; (?:[a-z]{2}[-_][A-Z]{2}; )?([^;)]+?)(?: Build\/|\)|;)/) || [])[1]); if (modele.length < 2 || /^(wv|Mobile)$/.test(modele)) modele = '';
+  const pret = modele || !/Android/i.test(u0) || !navigator.userAgentData || !navigator.userAgentData.getHighEntropyValues ? Promise.resolve() : Promise.race([navigator.userAgentData.getHighEntropyValues(['model']).then(v => { modele = propre(v.model); }), new Promise(r => setTimeout(r, 600))]).catch(() => {});
+  const env = ev => { if (!vrai || refus()) return; pret.then(() => { if (refus()) return; try { navigator.sendBeacon(L, [ev, g('lc_de') || 'direct', numero(), type, modele].join('|')); } catch (e) {} }); };
   // visite, premier jour, retour le lendemain, retour après une semaine : calculés sur le téléphone, sans identifiant
   const une = (k, ev) => { if (g('lc_neuf') === '1' && !(g('lc_nv') || '').includes(k)) { s('lc_nv', (g('lc_nv') || '') + k); env(ev); } }; // parcours d'un nouveau joueur, une fois par étape
   let vu = 0, parties = 0, cache = 0; const PAL = [1, 3, 5, 10, 20, 30];
@@ -52,6 +58,6 @@
     if (peut() && g('lc_acc') && ((n >= 1 && vu < 1) || (n >= 4 && vu < 2))) setTimeout(() => { if (libre()) { s('lc_insvu', n >= 4 ? 2 : 1); fiche(); } }, 900); return r; };
   const regles0 = window.rulesSheet; window.rulesSheet = function (...a) { const r = regles0.apply(this, a), b = document.querySelector('#modal .box'); if (!b) return r;
     if (peut()) { const i = document.createElement('button'); i.className = 'b bi'; i.textContent = 'Installer le jeu'; i.onclick = e => { e.stopPropagation(); fiche(); }; b.insertBefore(i, b.lastElementChild); }
-    const c = document.createElement('button'), dit = () => { c.textContent = `Statistiques anonymes : ${g('lc_stat') === '0' ? 'non' : 'oui'}`; }; c.className = 'link'; c.style.fontSize = '.85rem'; dit(); c.onclick = e => { e.stopPropagation(); s('lc_stat', g('lc_stat') === '0' ? '1' : '0'); dit(); }; b.appendChild(c); return r; };
+    const c = document.createElement('button'), dit = () => { c.textContent = `Statistiques de jeu : ${refus() ? 'non' : 'oui'}`; }; c.className = 'link'; c.style.fontSize = '.85rem'; dit(); c.onclick = e => { e.stopPropagation(); s('lc_stat', refus() ? '1' : '0'); if (refus()) try { localStorage.removeItem('lc_id'); } catch (_) {} dit(); }; b.appendChild(c); return r; };
   if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
