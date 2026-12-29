@@ -374,11 +374,11 @@ function home() {
     <div class="sp"></div>
     <button class="b bo col ${bs ? 'def' : ''}" data-k="play" style="min-height:76px;font-size:${bs ? 1.42 : 2}rem">${bs ? `Défier ${bs.name}` : 'Jouer'}${NIV() > 3 ? `<span class="nvo">${PORTS[ILE()][0]} · mise ${perle(MISE[ILE()])}</span>` : ''}</button>
     ${NIV() > 3 ? defBtn() : ''}
-    ${NIV() < 4 ? '<div style="height:14px"></div>' : `<div class="tt ${NIV() < 3 ? 't1' : NIV() < 4 ? 't2' : ''}">${NIV() > 2 ? `<button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="atts"><i class="im mdi">${MALLE()}</i>Malle${ls('lc_attn') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="tro"><i class="im mdi"><svg viewBox="0 0 100 100"><path d="M54 66Q50 40 40 26" fill="none" stroke="${ZO}" stroke-width="15" stroke-linecap="round"/><path d="M54 66Q50 40 40 26" fill="none" stroke="#C98243" stroke-width="6" stroke-linecap="round"/><path d="M40 28Q12 14 6 40Q22 30 40 28Q20 40 24 58Q32 38 40 28Q58 34 62 56Q68 32 40 28Q62 6 78 26Q58 20 40 28Z" fill="#46D97F" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M10 86Q26 60 54 60Q82 60 92 86Z" fill="#FFE27A" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M2 88Q14 78 26 88T50 88T74 88T98 88" fill="none" stroke="#8FD8FF" stroke-width="8" stroke-linecap="round"/></svg></i>Îles</button>` : ''}</div>`}</div>`;
+    ${NIV() < 4 ? (games() ? '<div style="height:14px"></div>' : '<button class="link dja" data-k="deja">J’ai déjà joué : passer le tuto</button>') : `<div class="tt ${NIV() < 3 ? 't1' : NIV() < 4 ? 't2' : ''}">${NIV() > 2 ? `<button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="atts"><i class="im mdi">${MALLE()}</i>Malle${ls('lc_attn') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="tro"><i class="im mdi"><svg viewBox="0 0 100 100"><path d="M54 66Q50 40 40 26" fill="none" stroke="${ZO}" stroke-width="15" stroke-linecap="round"/><path d="M54 66Q50 40 40 26" fill="none" stroke="#C98243" stroke-width="6" stroke-linecap="round"/><path d="M40 28Q12 14 6 40Q22 30 40 28Q20 40 24 58Q32 38 40 28Q58 34 62 56Q68 32 40 28Q62 6 78 26Q58 20 40 28Z" fill="#46D97F" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M10 86Q26 60 54 60Q82 60 92 86Z" fill="#FFE27A" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M2 88Q14 78 26 88T50 88T74 88T98 88" fill="none" stroke="#8FD8FF" stroke-width="8" stroke-linecap="round"/></svg></i>Îles</button>` : ''}</div>`}</div>`;
   if (ls('lc_fetei')) setTimeout(() => { if ($('.home') && !G && !$('#fx').firstChild) portUp().then(() => { if ($('.home') && !G) home(); }); }, 500);
   if (+ls('lc_enc')) { const m = +ls('lc_enc'); ls('lc_enc', ''); setTimeout(() => { if ($('.home') && !G && !$('#modal').firstChild) modal(`<h2>Partie abandonnée</h2><p>Tu es parti avant la fin.</p><p class="perd">Tu as perdu tes ${perle(m)}</p><button class="b bo" data-k="close">Compris</button>`); }, 500); }
   setTimeout(homeTour, 650);
-  ask().then(k => k === 'sans' ? (ls('lc_sans', 2), matchmaking()) : k === 'bas' ? (ls('lc_iret', ILE()), ls('lc_ile', ileBas()), ls('lc_next', ''), matchmaking()) : k === 'day' ? dayCrate() : k === 'defi' ? defi() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
+  ask().then(k => k === 'sans' ? (ls('lc_sans', 2), matchmaking()) : k === 'bas' ? (ls('lc_iret', ILE()), ls('lc_ile', ileBas()), ls('lc_next', ''), matchmaking()) : k === 'day' ? dayCrate() : k === 'defi' ? defi() : k === 'deja' ? toutPasser() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
 }
 
 // ---------- tutoriel
@@ -438,6 +438,8 @@ function sansAtt() { // vrai si on a proposé la malle
   if (!games() || NIV() < 4 || attEq().length || (+ls('lc_sans') || 0) > 1 || PER() < APX.gull + MISE[0]) return false; ls('lc_sans', (+ls('lc_sans') || 0) + 1); home();
   modal(`<h2>Ta malle est vide</h2><div class="shc" style="flex-direction:row;justify-content:center">${aIco('gull')}${aIco('ink')}</div><p>Prends des attaques avant de jouer.<br>3 pour <b>${perle(APX.gull)}</b></p><button class="b bo" data-k="atts">Ouvrir la malle</button><button class="b bi" data-k="sans">Jouer sans</button>`); return true;
 }
+// déjà joué ailleurs (dans TikTok, par exemple) : ni tutoriel, ni parties guidées, ni visite
+function toutPasser() { ls('lc_lecon', '1'); ls('lc_niv', '4'); ls('lc_nivu', '4'); ls('lc_acc', '1'); ls('lc_next', ''); for (const k of ['souffle', 'bougie', 'attaques', 'mouette', 'maree', 'duel']) ls('lc_tip3_' + k, '1'); home(); if (window.installer) setTimeout(() => window.installer(1), 500); }
 const startPlay = () => !ls('lc_lecon') ? lesson() : matchmaking();
 const pop = async c => { const b = document.body.classList; b.add('v-' + c, 'n-' + c); play('ready', .7, 1.15); vib(15); await wt(520); b.remove('n-' + c); }, lecOff = () => { const b = document.body.classList; [...b].filter(c => c === 'lec' || c === 'lec1' || /^[vn]-/.test(c)).forEach(c => b.remove(c)); }; // un nouvel élément arrive à l'écran
 async function lesson(back = false) {
@@ -450,6 +452,7 @@ async function lesson(back = false) {
   { const p = ask(); await pop('panel'); if (dead()) return; await spot('[data-k="draw"]', 'À ton tour', '<b>Ouvre une caisse.</b>', { tap: 1 }); await p; } if (dead()) return;
   const P0 = 'chat'; await reveal(me, P0, { num: 7 }); if (dead()) return;
   draw(`<span class="stamp good">${F[P0].n}\u00a0!</span>${cardHTML(P0, true)}`); await pop('main'); if (dead()) return; await pop('bots'); if (dead()) return; await pop('argent'); await pop('billets'); if (dead()) return;
+  await spot(`[id="money-${A.id}"]`, 'Leur argent', 'Tu vois <b>combien de billets</b> il a, mais pas leur valeur\u00a0: 10, 50 ou 100\u00a0?', { btn: 'OK' }); if (dead()) return;
   g.pas = 'sell'; await auction(me, P0); if (dead()) return; // première vente : on vend
   turn(); await sleep(300); if (dead()) return;
   { const p = ask(); await spot('[data-k="draw"]', 'Encore une\u00a0!', 'Cherche un poisson <b>plus rare</b>.', { tap: 1 }); await p; } if (dead()) return;
@@ -459,7 +462,8 @@ async function lesson(back = false) {
   await auction(A, T); if (dead()) return; // le troisième Thon : on mise
   await until(() => !g.hold && !$('#famx')); if (dead()) return;
   g.active = 0; draw(`<span class="stamp good">Bravo\u00a0!</span>${cardHTML(T, true)}`); await sleep(400); if (dead()) return;
-  await spot(`#hand .hslot[data-f="${T}"]`, `${fmt(F[T].v)} points\u00a0!`, 'Tu as les 3\u00a0Thons\u00a0: bravo\u00a0!<br><b>L’argent ne compte pas à la fin</b>\u00a0: dépense-le.<small>Tu joues contre l’ordinateur.</small>', { btn: LBACK ? 'Terminer' : games() ? 'Jouer\u00a0!' : 'Ma première partie' });
+  await spot(`#hand .hslot[data-f="${T}"]`, `${fmt(F[T].v)} points\u00a0!`, 'Tu as les 3\u00a0Thons\u00a0: bravo\u00a0!<br><b>L’argent ne compte pas à la fin</b>\u00a0: dépense-le.<small>Tu joues contre l’ordinateur.</small>', { btn: 'Suivant' }); if (dead()) return;
+  await spot(null, 'Le secret\u00a0: ×2', `Réunis <b>2\u00a0familles</b>, tes points sont <b>doublés</b>.<span class="trio x2f"><i class="tl">${fishArt(T, true)}</i><b>+</b><i class="tl">${fishArt('cochon', true)}</i><b>= ${fmt(F[T].v + F.cochon.v)}</b><em>×2</em></span><b>3\u00a0familles\u00a0: ×3\u00a0!</b>`, { btn: LBACK ? 'Terminer' : games() ? 'Jouer\u00a0!' : 'Ma première partie' });
   if (LBACK) ls('lc_acc', '');
   lessonOut();
 }
@@ -1166,7 +1170,7 @@ async function tide() {
 function famFx(k) {
   document.getElementById('famx')?.remove(); const f = F[k], g = G, D = 2500 / SPD; let rel; const p = new Promise(r => { rel = r; }); if (!g.hold) g.hold = p;
   const d = document.createElement('div'); d.id = 'famx'; d.style.setProperty('--d', D + 'ms');
-  d.innerHTML = `<div class="fr"></div><h1>Famille réunie\u00a0!</h1><div class="fc3">${[0, 1, 2].map(i => `<span class="f${i}">${hsCard(k, 150)}</span>`).join('')}<i class="fl1"></i></div><b class="fpts">+${fmt(f.v)}</b>`;
+  d.innerHTML = `<div class="fr"></div><h1>Famille réunie\u00a0!</h1><div class="fc3">${[0, 1, 2].map(i => `<span class="f${i}">${hsCard(k, 150)}</span>`).join('')}<i class="fl1"></i></div><b class="fpts">+${fmt(f.v)}${sets(ME()).length > 1 ? `<em>${sets(ME()).length} familles\u00a0: points ×${sets(ME()).length}\u00a0!</em>` : ''}</b>`;
   document.body.appendChild(d); play('card', .8); setTimeout(() => play('card', .8, 1.15, { gap: 0 }), 170 / SPD); setTimeout(() => play('card', .8, 1.3, { gap: 0 }), 340 / SPD);
   setTimeout(() => { if (!d.isConnected) return; play('rev' + Math.max(4, f.r), .9); play('got', .7, 1, { gap: 0 }); vib([40, 30, 90]); const q = d.querySelector('.fc3').getBoundingClientRect(); burst(q.left + q.width / 2, q.top + q.height / 2, 46, 1.6); shakeAll(6); }, D * .42);
   const end = () => { if (!d.isConnected) return; d.classList.add('bye'); setTimeout(() => d.remove(), 260 / SPD); if (g.hold === p) g.hold = null; rel(); };
@@ -1535,11 +1539,11 @@ const wpick = (l, w) => { let r = Math.random() * sum(l.map(w)); for (const x of
 function pickFams() {
   const a = alb(), last = (ls('lc_last') || '').split(','), pool = r => ALL.filter(f => f.r === r && (!f.ok || f.ok())), w = f => (f.w || 1) * (a[f.k] ? 1 : 2.4) * (last.includes(f.k) ? .3 : 1) * (VED[ILE()].includes(f.k) ? 3 : 1);
   const leg = !games() || ls('lc_leg') === '0' || Math.random() < .6; ls('lc_leg', leg ? '1' : '0'); // jamais deux parties de suite sans carte à 1 000
-  const rs = !games() && ls('lc_niv') !== '4' ? [2, 4, 5] : leg ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 4], out = []; for (const r of rs) out.push(wpick(pool(r).filter(f => !out.includes(f)), w));
+  const rs = NIV() < 4 ? (games() ? [3, 4, 5] : [2, 4, 5]) : leg ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 4], out = []; for (const r of rs) out.push(wpick(pool(r).filter(f => !out.includes(f)), w));
   for (const i of shuffle(rs.map((_, i) => i))) { if (out.filter(f => !a[f.k]).length >= 2) break; const m = pool(rs[i]).filter(f => !a[f.k] && !out.includes(f)); if (m.length && a[out[i].k]) out[i] = wpick(m, f => f.w || 1); } // au moins deux familles qui manquent, tant qu'il en reste
   return out.map(f => f.k);
 }
-const nextFams = () => { const l = (ls('lc_next') || '').split(',').filter(k => F[k] && (!F[k].ok || F[k].ok())); if (l.length === (!games() && ls('lc_niv') !== '4' ? 3 : 5)) return l; const n = pickFams(); ls('lc_next', n.join(',')); return n; };
+const nextFams = () => { const l = (ls('lc_next') || '').split(',').filter(k => F[k] && (!F[k].ok || F[k].ok())); if (l.length === (NIV() < 4 ? 3 : 5)) return l; const n = pickFams(); ls('lc_next', n.join(',')); return n; };
 const setFish = keys => { unfete(); FISH.splice(0, FISH.length, ...keys.map(k => F[k])); };
 const unk = (k, w) => hsCard(k, w).replace('class="cd ', 'class="cd unk ').replace(/(class="cname"[^>]*>)[^<]*/, '$1???').replace(/style="--ns:[^"]*"/, '');
 function albumSheet() {
@@ -1719,21 +1723,9 @@ function inkMe(p) {
   d.onpointerdown = d.onpointermove = rub; setTimeout(end, 3200 / SPD);
 }
 
-// on me harponne : un seul toucher, au bon moment, coupe la corde. La zone verte suit le joueur, pour réussir une fois sur deux
-const COUTEAU = '<svg viewBox="0 0 60 120"><path d="M30 118L14 84V22Q30 -6 46 22V84Z" fill="#E8F1FA" stroke="' + ZO + '" stroke-width="6" stroke-linejoin="round"/><path d="M30 104V20" stroke="#9FB6CF" stroke-width="5" stroke-linecap="round"/></svg>';
-async function cordeGame(att, k) {
-  const g = G, d = Math.max(0, Math.min(1, ls('lc_cd') ? +ls('lc_cd') : .35)), Z = .125 - .095 * d, T = 1.4 - .35 * d, w = document.createElement('div'); w.id = 'corde'; w.className = 'fx cordx';
-  w.innerHTML = `<h1>Coupe la corde\u00a0!</h1><div class="cdt">${av(att.av, 74)}<svg class="cdl" viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M0 10H100" stroke="${ZO}" stroke-width="13" vector-effect="non-scaling-stroke"/><path d="M0 10H100" stroke="#F1C27A" stroke-width="7" stroke-dasharray="10 5" vector-effect="non-scaling-stroke"/></svg><span class="cdc">${hsCard(k, 118)}</span></div><div class="cdb"><i class="cdz" style="left:${50 - Z * 100}%;width:${Z * 200}%"></i><i class="cdk">${COUTEAU}</i></div>`;
-  document.body.appendChild(w); play('creak', .8);
-  const ok = await new Promise(res => { const kn = w.querySelector('.cdk'), cc = w.querySelector('.cdc'), sens = Math.random() < .5 ? 1 : -1; let u = -.25, x = 0, fin = false; const tr = [];
-    const stop = r => { if (fin) return; fin = true; w.classList.add(r ? 'ok' : 'ko'); w.querySelector('h1').textContent = r ? 'Coupée\u00a0!' : 'Raté…'; play(r ? 'flip' : 'miss'); if (r) { play('got', .8, 1.1, { delay: .1 }); burst(innerWidth / 2, innerHeight * .4, 26, 1.2); } vib(r ? [30, 20, 80] : 60); setTimeout(() => { w.remove(); res(r); }, 850 / SPD); };
-    w.onpointerdown = e => { e.stopPropagation(); if (fin || u < 0) return; const n = performance.now(); stop([[n, x], ...tr.filter(q => n - q[0] < 40)].some(q => Math.abs(q[1]) <= Z)); };
-    ticker(w, dt => { if (G !== g) { w.remove(); res(false); return true; } if (fin) return true; u += dt / T; const p = Math.max(0, u); x = -Math.cos(p * Math.PI) * .5 * sens; tr.push([performance.now(), x]); if (tr.length > 12) tr.shift(); kn.style.left = 50 + x * 100 + '%'; cc.style.transform = `translate(${-Math.min(1, p / 2) * 34}px,${Math.sin(p * 40) * 2}px) rotate(${Math.sin(p * 26) * 3}deg)`; if (u >= 2) { stop(false); return true; } }); }); // deux passages, puis elle part
-  if (G !== g) return false; ls('lc_cd', Math.max(0, Math.min(1, d + (ok ? .13 : -.13))).toFixed(2)); return ok;
-}
 async function harpoon(att, def, k) { G.lock = 1; try { return await harpoon1(att, def, k); } finally { if (G) G.lock = 0; freshSteal(); } }
 async function harpoon1(att, def, k) {
-  const me = ME(); att.harp--; let hit, bloque = 0, coupe = 0, lost = false;
+  const me = ME(); att.harp--; let hit, bloque = 0, lost = false;
   if (att === me || def === me) HURRY = .9;
   if (att === me) { hit = await doThrow(def, k); }
   else if (def === me) {
@@ -1741,11 +1733,11 @@ async function harpoon1(att, def, k) {
     draw(whoHTML(att, `${att.name} te harponne\u00a0!`) + cardHTML(k, true)); play('alarm', .7); vib([60, 40, 60]); await sleep(900); if (!G) return;
     play('shoot', .8); await flyEl('<i class="im i-iharp" style="width:64px;height:64px"></i>', seatEl(att), $('#pcard'), { dur: 480, end: 1 }); if (!G) return;
     if (me.filet) { me.filet = 0; bloque = 1; freshSteal(); await flyEl(icone('filet', 110), $('#atks') || seatEl(me), $('#pcard'), { dur: 320, end: 1.2 }); if (!G) return; }
-    if (!bloque) { play('hit', .8); vib([80, 40, 80]); await tip('corde', 'Coupe la corde\u00a0!', '<b>Touche l’écran</b> quand le couteau passe sur le vert.'); if (!G) return; coupe = await cordeGame(att, k); if (!G) return; } hit = !bloque && !coupe; await sleep(150);
+    hit = !bloque && Math.random() < AIM[F[k].r].b; play(hit ? 'hit' : 'miss'); vib(hit ? [80, 40, 80] : 30); await sleep(250);
   } else { draw(whoHTML(att, `${att.name} harponne ${def.name}\u00a0!`) + cardHTML(k, true)); play('shoot', .6); await sleep(1000); await flyEl('<i class="im i-iharp" style="width:54px;height:54px"></i>', seatEl(att), $('#pcard'), { dur: 520, end: 1 }); hit = Math.random() < AIM[F[k].r].b + .15 * (G.lv || 0); await sleep(250); }
   if (!G) return;
   const head = whoHTML(att, `${att === me ? 'Tu harponnes' : att.name + ' harponne'} ${F[k].n} ${def === me ? 'chez toi' : 'de ' + def.name}`);
-  if (!hit) return say(`${head}${def === me ? cardHTML(k, true).replace(`i-${k}"`, `i-${k} mo1"`) : ''}<p class="res ${def === me ? 'good' : ''}" style="text-align:center">${def === me ? bloque ? 'Ton filet l’a bloqué\u00a0!' : 'Corde coupée\u00a0! Tu la gardes.' : lost ? 'Elle s’est échappée\u00a0!' : 'Raté\u00a0!'}</p>${center('')}`, att === me || def === me ? 1500 : 1600);
+  if (!hit) return say(`${head}${def === me ? cardHTML(k, true).replace(`i-${k}"`, `i-${k} mo1"`) : ''}<p class="res ${def === me ? 'good' : ''}" style="text-align:center">${def === me ? bloque ? 'Ton filet l’a bloqué\u00a0!' : 'Raté\u00a0! Tu la gardes.' : lost ? 'Elle s’est échappée\u00a0!' : 'Raté\u00a0!'}</p>${center('')}`, att === me || def === me ? 1500 : 1600);
   draw(`${head}${cardHTML(k, true)}<p class="res ${att === me ? 'good' : def === me ? 'badc' : ''}" style="text-align:center">Touché\u00a0!</p>`); mood(2); await sleep(att === me || def === me ? 650 : 950); if (!G) return;
   await flowCard(k, seatEl(def), seatEl(att)); take(def, k); give(att, k); bump(att); bump(def);
   return say(`${head}${att === me || def === me ? cardHTML(k, true).replace(`i-${k}"`, `i-${k} mo${att === me ? 1 : 3}"`) : ''}${center(`La carte va ${att === me ? 'dans ta main' : 'chez ' + att.name}.`)}`, att === me || def === me ? 1200 : 1500);
@@ -2155,7 +2147,7 @@ async function botTurn(p, vole) {
   }
   // harpon : on vise les cartes qui complètent sa main ou cassent celle d'un rival
   const mine = ME(), best = Math.max(0, ...FISH.filter(f => cnt(mine, f.k)).map(f => f.r));
-  const tot = (G.deb === 2 && (G.gd < 9 || G.tn < 8)) || (G.hitN || 0) >= (G.deb ? 2 : 3), tg = targets(p).filter(t => t.to !== mine || (!tot && (G.hitMe || F[t.k].r < best)));
+  const tot = (G.deb === 2 && (G.gd < 9 || G.tn < 6)) || (G.hitN || 0) >= (G.deb ? 2 : 3), tg = targets(p).filter(t => t.to !== mine || (!tot && (G.hitMe || F[t.k].r < best)));
   const onMe = targets(p).filter(t => t.to === mine), due = !G.train && !tot && onMe.length && ((!G.hitN && (G.deb === 2 || G.deck.length <= 6 || (G.deck.length <= 10 && onMe.some(t => F[t.k].r >= 2)))) || (G.hitN === 1 && G.deck.length <= 4 && Math.random() < .5));
   if (due && !vole) { const t = onMe.map(t => [F[t.k].v * cnt(mine, t.k) * (.6 + Math.random() * .8), t]).sort((a, b) => b[0] - a[0])[0][1]; return volePuis(p, mine, t.k); }
   const hot = tg.some(t => F[t.k].r >= 2 && (cnt(p, t.k) === SET - 1 || cnt(t.to, t.k) === SET - 1)); // une collection à finir ou à casser

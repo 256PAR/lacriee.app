@@ -22,9 +22,9 @@
   const autour = (n, avant) => { const f = window[n]; if (typeof f === 'function') window[n] = function (...a) { try { avant(...a); } catch (e) {} return f.apply(this, a); }; };
   let passe = false; document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.cskip')) passe = true; }, true);
   let enTuto = false; autour('lesson', () => { enTuto = true; passe = false; env('tuto'); une('a', 'n_tuto'); }); autour('lessonOut', () => { if (enTuto) { env(passe ? 'tuto_passe' : 'tuto_fin'); une('b', 'n_tutofin'); } enTuto = false; });
-  autour('newGame', (o, run = true) => { if (!run) return; env('partie'); if (++parties === 2) env('relance'); une(g('lc_fins') ? 'e' : 'c', g('lc_fins') ? 'n_relance' : 'n_partie'); }); autour('end', () => { s('lc_fins', (+g('lc_fins') || 0) + 1); env('fin'); une('d', 'n_fin'); });
+  autour('newGame', (o, run = true) => { if (!run) return; env('partie'); if (++parties === 2) env('relance'); une(g('lc_fins') ? 'e' : 'c', g('lc_fins') ? 'n_relance' : 'n_partie'); }); autour('end', () => { if (dansAppli) setTimeout(() => porte(true), 1500); s('lc_fins', (+g('lc_fins') || 0) + 1); env('fin'); une('d', 'n_fin'); });
   // installation
-  let inv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inv = e; }); addEventListener('appinstalled', () => { if (!g('lc_inst')) { s('lc_inst', '1'); env('installe'); } });
+  let inv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inv = e; if (document.getElementById('insPas') && !document.getElementById('insOui') && !dansAppli) fiche(); }); addEventListener('appinstalled', () => { if (!g('lc_inst')) { s('lc_inst', '1'); env('installe'); } });
   const ua = navigator.userAgent, ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), dansAppli = /Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|Snapchat|Reddit/i.test(ua);
   // la progression voyage dans l'adresse (#p=…) : de TikTok au navigateur, et de Safari à l'icône de l'iPhone, qui ne partagent pas leur mémoire
   const prog = () => { try { const o = {}; for (const k of Object.keys(localStorage)) if (k.startsWith('lc_') && k !== 'lc_insvu' && localStorage.getItem(k)) o[k] = localStorage.getItem(k); let b = ''; new TextEncoder().encode(JSON.stringify(o)).forEach(c => b += String.fromCharCode(c)); return '#p=' + btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } };
@@ -38,7 +38,7 @@
     const act = dansAppli ? (ios ? 'Ouvrir Safari' : 'Ouvrir le navigateur') : inv ? 'Installer' : '';
     if (!inv) porte(true);
     modal(`<img src="icone.png" width="84" height="84" alt="" style="border-radius:20px;margin:0 auto;display:block"><h2>Installe La Criée</h2><p id="insTxt">${dansAppli ? `Ça se passe dans ${ios ? 'Safari' : 'ton navigateur'}. <b>Ta progression te suit.</b>` : 'En plein écran, comme une vraie appli.'}</p><div id="insPas">${act ? '' : MAIN()}</div>${act ? `<button class="b bo" id="insOui">${act}</button>` : ''}<button class="b bi" id="insNon">${act ? 'Plus tard' : 'Compris'}</button>`, false);
-    const non = document.getElementById('insNon'), oui = document.getElementById('insOui'); non.onclick = e => { e.stopPropagation(); porte(false); closeModal(); };
+    const non = document.getElementById('insNon'), oui = document.getElementById('insOui'); non.onclick = e => { e.stopPropagation(); porte(dansAppli); closeModal(); };
     const main = () => { const t = document.getElementById('insPas'); if (t && oui.isConnected && !document.hidden) { t.innerHTML = MAIN(); oui.remove(); non.textContent = 'Compris'; } }; // le bouton n'a rien donné : on montre le chemin à la main
     if (oui) oui.onclick = async e => { e.stopPropagation();
       if (!dansAppli) { const p = inv; inv = null; try { await p.prompt(); closeModal(); } catch (_) { main(); } return; }
@@ -46,9 +46,9 @@
       try { location.href = ios ? 'x-safari-https://' + u : `intent://${u}#Intent;scheme=https;action=android.intent.action.VIEW;end`; } catch (_) {} };
   };
   const libre = () => document.querySelector('#app .home') && !document.getElementById('modal').firstChild && !document.getElementById('fx').firstChild;
-  window.installer = () => { if (peut() && !(+g('lc_insvu') > 0) && libre()) { s('lc_insvu', 1); fiche(); } }; // appelée à la fin de la visite de l'accueil
+  window.installer = force => { if (peut() && (force || !(+g('lc_insvu') > 0)) && libre()) { s('lc_insvu', 1); fiche(); } }; // appelée à la fin de la visite de l'accueil
   // proposée après la visite de l'accueil (1re partie finie), puis une dernière fois après la 4e
-  const home0 = window.home; window.home = function (...a) { const r = home0.apply(this, a); const n = +g('lc_fins') || 0, vu = +g('lc_insvu') || 0; if (peut() && g('lc_acc') && ((n >= 1 && vu < 1) || (n >= 4 && vu < 2))) setTimeout(() => { if (libre()) { s('lc_insvu', n >= 4 ? 2 : 1); fiche(); } }, 900); return r; };
+  const home0 = window.home; window.home = function (...a) { const r = home0.apply(this, a); if (dansAppli) setTimeout(() => porte(true), 0); if (g('lc_arr')) { localStorage.removeItem('lc_arr'); setTimeout(() => window.installer(1), 900); return; } const n = +g('lc_fins') || 0, vu = +g('lc_insvu') || 0; if (peut() && g('lc_acc') && ((n >= 1 && vu < 1) || (n >= 4 && vu < 2))) setTimeout(() => { if (libre()) { s('lc_insvu', n >= 4 ? 2 : 1); fiche(); } }, 900); return r; };
   const regles0 = window.rulesSheet; window.rulesSheet = function (...a) { const r = regles0.apply(this, a), b = document.querySelector('#modal .box'); if (!b) return r;
     if (peut()) { const i = document.createElement('button'); i.className = 'b bi'; i.textContent = 'Installer le jeu'; i.onclick = e => { e.stopPropagation(); fiche(); }; b.insertBefore(i, b.lastElementChild); }
     const c = document.createElement('button'), dit = () => { c.textContent = `Statistiques anonymes : ${g('lc_stat') === '0' ? 'non' : 'oui'}`; }; c.className = 'link'; c.style.fontSize = '.85rem'; dit(); c.onclick = e => { e.stopPropagation(); s('lc_stat', g('lc_stat') === '0' ? '1' : '0'); dit(); }; b.appendChild(c); return r; };
